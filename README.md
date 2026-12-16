@@ -1,21 +1,26 @@
-# VinhAI 3.0 Android project
+# VinhAI 3.0
 
-## Build APK on GitHub (phone or computer)
-1. Create a GitHub repository and upload the **contents** of this folder (including the hidden `.github` folder).
-2. Open the repository's **Actions** tab.
-3. Select **Build VinhAI 3.0 APK** in the left sidebar.
-4. Tap **Run workflow** and confirm.
-5. When the run finishes successfully, open the run and download **VinhAI3-debug-apk** under Artifacts. Extract it to get `app-debug.apk`.
+Android app project rebuilt independently because the original VinhAI 2.0 source code was not provided.
 
-A push to the `main` branch also triggers a build.
+## Features
+- Local chat history stored on the device.
+- Create a new conversation, reopen old conversations, and clear chat history.
+- Configure an OpenAI-compatible Chat Completions endpoint, model, and API key in Settings.
+- Vietnamese assistant instructions; the AI is instructed to be transparent when uncertain.
 
-## Features in this starter project
-- Local conversation history, reopening chats, starting a new chat, and clearing all history.
-- Configurable OpenAI-compatible Chat Completions endpoint, model, and API key.
-- Vietnamese assistant prompt that asks the model to be clear and acknowledge uncertainty.
+## Build on GitHub Actions (phone-friendly)
+1. Upload the **contents of this ZIP** to the root of the GitHub repository (not inside another folder).
+2. Ensure `.github/workflows/build.yml` exists at the repository root.
+3. Open the repository's **Actions** tab.
+4. Select **Build VinhAI 3.0 APK** and tap **Run workflow**, or push a commit to `main`.
+5. When the run succeeds, open it and download `VinhAI3-debug-apk` under Artifacts.
+
+The workflow uses the Android SDK preinstalled on GitHub's Ubuntu runner, installs API 35/build tools, and builds with Gradle 8.9. If the runner image changes, inspect the SDK verification step logs.
+
+## AI setup
+Open the app > gear icon and enter the API endpoint, model name, and API key from an AI provider that supports the OpenAI Chat Completions format. Internet access and a valid provider key are required for live AI answers.
 
 ## Important
-- This is a rebuilt starter app, not a binary patch of VinhAI 2.0. Without the original source, matching the old app's exact UI and internal features cannot be guaranteed.
-- AI answers require internet access and a valid API key/provider endpoint. No model can guarantee a correct answer to every possible question.
-- The API key is stored locally in app preferences. For a public production app, use a secure backend proxy instead of distributing personal API keys.
-- The generated APK from this workflow is a debug APK, suitable for testing. A release APK should be signed with a private signing key before distribution.
+- No AI can guarantee a correct answer to every possible question.
+- The API key is stored locally in the app's private preferences. Do not share screenshots containing it.
+- This is a clean independent rebuild, not a binary patch of VinhAI 2.0; without its source code, exact original UI and behavior cannot be guaranteed.
