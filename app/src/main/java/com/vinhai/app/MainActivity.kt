@@ -96,7 +96,7 @@ private data class Chat(val id: String, val title: String, val messages: List<Ms
 private fun VinhApp(store: Store) {
     var user by remember { mutableStateOf(store.session()) }
     var page by remember { mutableStateOf(if (user.isBlank()) "welcome" else "chat") }
-    var authMode by remember { mutableStateOf("login") }
+    var authMode by remember { mutableStateOf("welcome") }
     var drawer by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var currentId by remember { mutableStateOf("") }
@@ -129,7 +129,7 @@ private fun VinhApp(store: Store) {
                 DrawerItem("◷", "Lịch sử trò chuyện") { page = "history"; drawer = false }
                 if (user == "admin") DrawerItem("⚙", "Cài đặt API (Admin)") { page = "admin"; drawer = false }
                 DrawerItem("ⓘ", "Giới thiệu") { page = "about"; drawer = false }
-                Spacer(Modifier.weight(1f)); DrawerItem("⇥", "Đăng xuất") { store.logout(); user = ""; page = "welcome"; drawer = false }
+                Spacer(Modifier.weight(1f)); DrawerItem("⇥", "Đăng xuất") { store.logout(); user = ""; page = "welcome"; authMode = "welcome"; drawer = false }
                 Text("VinhAI 3.0 · Phiên bản 3.0.0", Modifier.padding(20.dp), color = Purple, fontSize = 12.sp)
             }
         }) {
@@ -169,18 +169,66 @@ private fun loadChats(s: Store): List<Chat> {
 private fun toJson(chats: List<Chat>) = JSONArray().apply { chats.forEach { c -> put(JSONObject().put("id", c.id).put("title", c.title).put("messages", JSONArray().apply { c.messages.forEach { put(JSONObject().put("role", it.role).put("text", it.text)) } })) } }
 
 @Composable private fun AuthScreen(mode: String, notice: String, onMode: (String) -> Unit, onSubmit: (String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }; var pass by remember { mutableStateOf("") }; var confirm by remember { mutableStateOf("") }; var show by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEAE1FF), Color.White, Pale))).imePadding().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(84.dp).background(Brush.linearGradient(listOf(Purple, DeepPurple)), RoundedCornerShape(26.dp)), contentAlignment = Alignment.Center) { Text("V", color = Color.White, fontSize = 54.sp, fontWeight = FontWeight.Black) }
-        Spacer(Modifier.height(14.dp)); Text("VinhAI 3.0", color = Purple, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-        Text(if (mode == "register") "Tạo tài khoản để bắt đầu" else "Chào mừng bạn trở lại!", color = Ink)
-        Spacer(Modifier.height(30.dp)); OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Tên đăng nhập") }, leadingIcon = { Icon(Icons.Default.Person, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
-        Spacer(Modifier.height(10.dp)); OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), label = { Text("Mật khẩu") }, leadingIcon = { Icon(Icons.Default.Lock, null) }, trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) } }, visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(16.dp))
-        if (mode == "register") { Spacer(Modifier.height(10.dp)); OutlinedTextField(confirm, { confirm = it }, Modifier.fillMaxWidth(), label = { Text("Xác nhận mật khẩu") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(16.dp)) }
-        if (notice.isNotBlank()) { Spacer(Modifier.height(8.dp)); Text(notice, color = Color(0xFFB3261E), fontSize = 13.sp) }
-        Spacer(Modifier.height(20.dp)); Button(onClick = { if (mode == "register" && pass != confirm) onSubmit("", "") else onSubmit(name, pass) }, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp)) { Text(if (mode == "register") "Đăng ký" else "Đăng nhập", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
-        TextButton(onClick = { onMode(if (mode == "register") "login" else "register") }) { Text(if (mode == "register") "Đã có tài khoản? Đăng nhập" else "Chưa có tài khoản? Đăng ký ngay", color = Purple) }
-        Text("© 2026 VinhAI · Made with ♥ by Vinh", color = Color.Gray, fontSize = 11.sp)
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var pass by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var show by remember { mutableStateOf(false) }
+    val isWelcome = mode == "welcome"
+    Column(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFE9E0FF), Color(0xFFFAF8FF), Color.White, Pale))).imePadding().padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (!isWelcome) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onMode("welcome") }) { Icon(Icons.Default.ArrowBack, "Quay lại", tint = DeepPurple) }
+            }
+        }
+        Box(Modifier.size(if (isWelcome) 104.dp else 82.dp).background(Brush.linearGradient(listOf(Purple, DeepPurple)), RoundedCornerShape(if (isWelcome) 32.dp else 26.dp)), contentAlignment = Alignment.Center) {
+            Text("V", color = Color.White, fontSize = if (isWelcome) 66.sp else 54.sp, fontWeight = FontWeight.Black)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("VinhAI 3.0", color = Purple, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+        if (isWelcome) {
+            Spacer(Modifier.height(8.dp))
+            Text("Chat thông minh", color = Ink, fontSize = 16.sp)
+            Text("Khám phá vô hạn", color = Ink, fontSize = 16.sp)
+            Spacer(Modifier.height(42.dp))
+            Button(onClick = { onMode("login") }, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(22.dp)) {
+                Icon(Icons.Default.Login, null); Spacer(Modifier.width(10.dp)); Text("Đăng nhập", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = { onMode("register") }, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(22.dp)) {
+                Icon(Icons.Default.PersonAdd, null); Spacer(Modifier.width(10.dp)); Text("Đăng ký tài khoản", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(28.dp))
+            Text("© 2026 VinhAI · Made with ♥ by Vinh", color = Color.Gray, fontSize = 11.sp)
+        } else {
+            Spacer(Modifier.height(5.dp))
+            Text(if (mode == "register") "Tạo tài khoản để bắt đầu" else "Chào mừng trở lại!", color = Ink)
+            Spacer(Modifier.height(26.dp))
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Tên đăng nhập") }, leadingIcon = { Icon(Icons.Default.Person, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
+            if (mode == "register") {
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Email (tùy chọn)") }, leadingIcon = { Icon(Icons.Default.Email, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), label = { Text("Mật khẩu") }, leadingIcon = { Icon(Icons.Default.Lock, null) }, trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) } }, visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(16.dp))
+            if (mode == "register") {
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(confirm, { confirm = it }, Modifier.fillMaxWidth(), label = { Text("Xác nhận mật khẩu") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(16.dp))
+            }
+            if (notice.isNotBlank()) { Spacer(Modifier.height(8.dp)); Text(notice, color = Color(0xFFB3261E), fontSize = 13.sp) }
+            Spacer(Modifier.height(20.dp))
+            Button(onClick = { if (mode == "register" && pass != confirm) onSubmit("", "") else onSubmit(name, pass) }, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(22.dp)) {
+                Text(if (mode == "register") "Đăng ký" else "Đăng nhập", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+            TextButton(onClick = { onMode(if (mode == "register") "login" else "register") }) {
+                Text(if (mode == "register") "Đã có tài khoản? Đăng nhập" else "Chưa có tài khoản? Đăng ký ngay", color = Purple)
+            }
+            TextButton(onClick = { onMode("welcome") }) { Text("Quay về trang đầu", color = Color.Gray) }
+        }
     }
 }
 
@@ -228,7 +276,7 @@ private fun toJson(chats: List<Chat>) = JSONArray().apply { chats.forEach { c ->
     var key by remember { mutableStateOf(store.apiKey()) }; var endpoint by remember { mutableStateOf(store.endpoint()) }; var model by remember { mutableStateOf(store.model()) }; var show by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Cài đặt API (Admin) 🛡", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Surface(color = Color(0xFFEDE3FF), shape = RoundedCornerShape(16.dp)) { Text("Chỉ tài khoản admin mới được xem và thay đổi các cấu hình này.", Modifier.padding(14.dp), color = DeepPurple) }
+        Surface(color = Color(0xFFEDE3FF), shape = RoundedCornerShape(16.dp)) { Text("Chỉ tài khoản admin mới được xem và thay đổi các cấu hình này. Nhập API Key có sẵn của bạn; ứng dụng không tự tạo key.", Modifier.padding(14.dp), color = DeepPurple) }
         Text("API Key", fontWeight = FontWeight.Bold); OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), singleLine = true, visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) } })
         Text("Endpoint", fontWeight = FontWeight.Bold); OutlinedTextField(endpoint, { endpoint = it }, Modifier.fillMaxWidth(), singleLine = true)
         Text("Model", fontWeight = FontWeight.Bold); OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), singleLine = true)
