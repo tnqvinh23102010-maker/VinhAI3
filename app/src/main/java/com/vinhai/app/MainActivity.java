@@ -5,7 +5,7 @@ import org.json.*;import java.net.*;import java.io.*;import java.nio.charset.Sta
 
 public class MainActivity extends Activity {
  private LinearLayout root,messages; private ScrollView scroll; private EditText prompt; private SharedPreferences prefs; private JSONArray history=new JSONArray(); private String chatId="", username=""; private ExecutorService worker=Executors.newSingleThreadExecutor();
- private int purple=0xff6542d8, dark=0xfff5f2ff, ink=0xff211942, muted=0xff77718d, pale=0xffeee8ff, white=0xffffffff;
+ private int purple=0xff202123, dark=0xffffffff, ink=0xff202123, muted=0xff777777, pale=0xfff1f1f1, white=0xffffffff;
  @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("vinhai3",0);if(!prefs.getBoolean("admin_ready",false))setupAdmin();else if(prefs.getBoolean("remember_login",true)&&!prefs.getString("session_user","").isEmpty()){username=prefs.getString("session_user","");openChat();}else loginScreen();}
  private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(ink);t.setPadding(12,9,12,9);return t;}
  private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
@@ -30,20 +30,49 @@ public class MainActivity extends Activity {
  private void registerDialog(){LinearLayout box=new LinearLayout(this);box.setPadding(18,4,18,4);box.setOrientation(1);EditText u=edit("Tên đăng nhập (3–20 ký tự)");EditText p=edit("Mật khẩu (ít nhất 8 ký tự)");p.setInputType(129);EditText c=edit("Nhập lại mật khẩu");c.setInputType(129);box.addView(u);box.addView(p);box.addView(c);new AlertDialog.Builder(this).setTitle("Đăng ký tài khoản").setView(box).setNegativeButton("Hủy",null).setPositiveButton("Đăng ký",(d,w)->{String name=u.getText().toString().trim().toLowerCase(Locale.ROOT),pw=p.getText().toString();if(!name.matches("[a-z0-9_]{3,20}")||name.equals("admin")){toast("Tên tài khoản 3–20 ký tự, chỉ dùng chữ thường, số và _.");return;}if(pw.length()<8||!pw.equals(c.getText().toString())){toast("Mật khẩu tối thiểu 8 ký tự và phải trùng nhau.");return;}if(prefs.contains("user_"+name+"_hash")){toast("Tên đăng nhập đã tồn tại.");return;}try{String salt=newSalt();prefs.edit().putString("user_"+name+"_salt",salt).putString("user_"+name+"_hash",hash(pw,salt)).putString("user_"+name+"_role","user").apply();toast("Đăng ký thành công. Hãy đăng nhập.");}catch(Exception e){toast("Không tạo được tài khoản.");}}).show();}
  private void openChat(){chatId=prefs.getString("active_id_"+username,"");if(chatId.isEmpty())newChat();else loadChat(chatId);build();render();}
  private boolean isAdmin(){return "admin".equals(username)&&"admin".equals(prefs.getString("user_"+username+"_role",""));}
- private void build(){root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(dark);setContentView(root);
-  LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(8,8,8,8);top.setBackgroundColor(white);
-  Button menu=btn("☰");menu.setBackground(shape(pale,24));menu.setTextColor(purple);top.addView(menu);
-  TextView title=label("VinhAI 3.0",20);title.setTypeface(null,Typeface.BOLD);title.setTextColor(purple);top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-  if(isAdmin()){Button cfg=btn("⚙");top.addView(cfg);cfg.setOnClickListener(v->settings());}
-  Button fresh=btn("＋");top.addView(fresh);fresh.setOnClickListener(v->{newChat();render();});menu.setOnClickListener(v->navigationMenu());root.addView(top);
-  scroll=new ScrollView(this);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(14,14,14,14);scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-  LinearLayout bottom=new LinearLayout(this);bottom.setPadding(10,9,10,10);bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.setBackgroundColor(white);
-  prompt=new EditText(this);prompt.setTextColor(ink);prompt.setHintTextColor(muted);prompt.setHint("Nhập tin nhắn...");prompt.setBackground(shape(dark,26));prompt.setPadding(18,8,18,8);prompt.setMinLines(1);prompt.setMaxLines(4);bottom.addView(prompt,new LinearLayout.LayoutParams(0,-2,1));
-  Button send=btn("➤");LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,-2);sp.setMargins(8,0,0,0);bottom.addView(send,sp);send.setOnClickListener(v->send());root.addView(bottom);}
+ private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
+ private void build(){
+  root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(white);setContentView(root);
+  LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(dp(12),dp(8),dp(12),dp(8));top.setBackgroundColor(white);
+  Button menu=btn("☰");menu.setTextSize(18);menu.setTextColor(ink);menu.setBackground(shape(white,dp(24)));top.addView(menu,new LinearLayout.LayoutParams(dp(44),dp(44)));
+  TextView title=label("VinhAI",20);title.setTypeface(null,Typeface.BOLD);title.setTextColor(ink);title.setPadding(dp(8),dp(8),dp(8),dp(8));top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+  if(isAdmin()){Button cfg=btn("⚙");cfg.setTextColor(ink);cfg.setTextSize(18);cfg.setBackground(shape(white,dp(24)));top.addView(cfg,new LinearLayout.LayoutParams(dp(42),dp(42)));cfg.setOnClickListener(v->settings());}
+  Button fresh=btn("＋");fresh.setTextSize(22);fresh.setTextColor(ink);fresh.setBackground(shape(white,dp(24)));top.addView(fresh,new LinearLayout.LayoutParams(dp(44),dp(44)));
+  fresh.setOnClickListener(v->{newChat();render();});menu.setOnClickListener(v->navigationMenu());root.addView(top);
+  View line=new View(this);line.setBackgroundColor(0xffeeeeee);root.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
+  scroll=new ScrollView(this);scroll.setFillViewport(true);messages=new LinearLayout(this);messages.setOrientation(1);messages.setPadding(dp(18),dp(18),dp(18),dp(18));scroll.addView(messages);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  LinearLayout composerWrap=new LinearLayout(this);composerWrap.setOrientation(1);composerWrap.setPadding(dp(14),dp(8),dp(14),dp(10));composerWrap.setBackgroundColor(white);
+  LinearLayout composer=new LinearLayout(this);composer.setGravity(Gravity.BOTTOM|Gravity.CENTER_VERTICAL);composer.setPadding(dp(12),dp(6),dp(6),dp(6));composer.setBackground(shape(0xfff4f4f4,dp(28)));
+  prompt=new EditText(this);prompt.setTextColor(ink);prompt.setHintTextColor(0xff888888);prompt.setHint("Nhắn tin cho VinhAI");prompt.setBackgroundColor(Color.TRANSPARENT);prompt.setPadding(dp(8),dp(8),dp(8),dp(8));prompt.setTextSize(16);prompt.setMinLines(1);prompt.setMaxLines(5);composer.addView(prompt,new LinearLayout.LayoutParams(0,-2,1));
+  Button send=btn("↑");send.setTextSize(22);send.setTextColor(white);send.setBackground(shape(0xff202123,dp(24)));composer.addView(send,new LinearLayout.LayoutParams(dp(42),dp(42)));send.setOnClickListener(v->send());
+  composerWrap.addView(composer);
+  TextView disclaimer=label("VinhAI có thể mắc lỗi. Hãy kiểm tra thông tin quan trọng.",11);disclaimer.setTextColor(0xff888888);disclaimer.setGravity(Gravity.CENTER);disclaimer.setPadding(0,dp(6),0,0);composerWrap.addView(disclaimer);
+  root.addView(composerWrap);
+ }
  private void navigationMenu(){String[] opts={"Trang chủ","Lịch sử trò chuyện","Tạo cuộc trò chuyện mới","Cài đặt Admin","Đăng xuất"};new AlertDialog.Builder(this).setTitle("VinhAI 3.0 · "+username).setItems(opts,(d,w)->{if(w==1)historyDialog();else if(w==2){newChat();render();}else if(w==3){if(isAdmin())settings();else toast("Chỉ Admin mới được đổi cấu hình.");}else if(w==4){prefs.edit().remove("session_user").apply();username="";loginScreen();}}).show();}
  private void accountMenu(){String[] opts={"Lịch sử trò chuyện","Đăng xuất"};new AlertDialog.Builder(this).setTitle("Tài khoản: "+username).setItems(opts,(d,w)->{if(w==0)historyDialog();else{prefs.edit().remove("session_user").apply();username="";loginScreen();}}).show();}
- private void bubble(String role,String content){TextView t=label((role.equals("user")?"Bạn":"🤖 VinhAI")+"\n"+content,15);t.setTextColor(ink);t.setBackground(shape(role.equals("user")?pale:white,24));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,7);messages.addView(t,p);}
- private void render(){messages.removeAllViews();if(history.length()==0)bubble("assistant","Xin chào! 👋\nMình là VinhAI, rất vui được hỗ trợ bạn. Hãy nhập câu hỏi hoặc chọn một chức năng bên dưới nhé.");for(int i=0;i<history.length();i++)try{JSONObject o=history.getJSONObject(i);bubble(o.optString("role"),o.optString("content"));}catch(Exception ignored){}scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
+ private void bubble(String role,String content){
+  boolean user=role.equals("user");
+  LinearLayout row=new LinearLayout(this);row.setOrientation(1);row.setGravity(user?Gravity.RIGHT:Gravity.LEFT);
+  TextView t=new TextView(this);t.setText(content);t.setTextSize(16);t.setTextColor(ink);t.setLineSpacing(dp(3),1.0f);t.setPadding(dp(14),dp(11),dp(14),dp(11));
+  if(user){t.setBackground(shape(0xfff1f1f1,dp(20)));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.setMargins(dp(42),dp(5),0,dp(12));t.setMaxWidth((int)(getResources().getDisplayMetrics().widthPixels*0.82));row.addView(t,tp);}
+  else {TextView who=label("✦  VinhAI",13);who.setTypeface(null,Typeface.BOLD);who.setTextColor(0xff555555);who.setPadding(0,dp(7),0,dp(4));row.addView(who);t.setBackgroundColor(Color.TRANSPARENT);t.setPadding(0,dp(5),0,dp(12));row.addView(t,new LinearLayout.LayoutParams(-1,-2));}
+  messages.addView(row,new LinearLayout.LayoutParams(-1,-2));
+ }
+ private void render(){
+  messages.removeAllViews();
+  if(history.length()==0){
+   LinearLayout welcome=new LinearLayout(this);welcome.setOrientation(1);welcome.setGravity(Gravity.CENTER);welcome.setPadding(dp(8),dp(30),dp(8),dp(20));
+   TextView mark=label("✦",38);mark.setTextColor(0xff202123);mark.setGravity(Gravity.CENTER);welcome.addView(mark);
+   TextView heading=label("Mình có thể giúp gì cho bạn?",23);heading.setTypeface(null,Typeface.BOLD);heading.setTextColor(ink);heading.setGravity(Gravity.CENTER);welcome.addView(heading);
+   TextView sub=label("Hỏi bất cứ điều gì hoặc bắt đầu với một gợi ý",14);sub.setTextColor(muted);sub.setGravity(Gravity.CENTER);welcome.addView(sub);
+   messages.addView(welcome,new LinearLayout.LayoutParams(-1,-2));
+   String[] suggestions={"Giải thích một kiến thức khó hiểu","Viết giúp mình một đoạn văn","Lên ý tưởng cho một ứng dụng","Tóm tắt nội dung mình gửi"};
+   for(String suggestion:suggestions){TextView chip=label(suggestion+"   ›",14);chip.setTextColor(ink);chip.setBackground(shape(white,dp(16)));chip.setPadding(dp(14),dp(12),dp(14),dp(12));chip.setElevation(dp(1));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(dp(4),dp(5),dp(4),dp(5));messages.addView(chip,cp);chip.setOnClickListener(v->{prompt.setText(suggestion);prompt.setSelection(prompt.length());});}
+  }
+  for(int i=0;i<history.length();i++)try{JSONObject o=history.getJSONObject(i);bubble(o.optString("role"),o.optString("content"));}catch(Exception ignored){}
+  scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+ }
  private String chatKey(String id){return "chat_"+username+"_"+id;} private void add(String role,String content){JSONObject o=new JSONObject();try{o.put("role",role);o.put("content",content);}catch(Exception ignored){}history.put(o);save();}
  private void save(){String title=history.length()>0?history.optJSONObject(0).optString("content","Cuộc trò chuyện") : "Cuộc trò chuyện mới";prefs.edit().putString("active_id_"+username,chatId).putString(chatKey(chatId),history.toString()).putString("title_"+username+"_"+chatId,title).apply();}
  private void newChat(){chatId=String.valueOf(System.currentTimeMillis());history=new JSONArray();save();} private void loadChat(String id){chatId=id;try{history=new JSONArray(prefs.getString(chatKey(id),"[]"));}catch(Exception e){history=new JSONArray();}prefs.edit().putString("active_id_"+username,id).apply();}
